@@ -12,19 +12,19 @@
 
 三个 Skill 平级独立，没有父子关系，各自在 `index.json` 中单独注册，AI 根据 description 各自匹配触发。
 
-| Skill                     | 职责                                               | 触发场景                             |
-| ------------------------- | -------------------------------------------------- | ------------------------------------ |
-| `agents-md-generator`     | 从零生成 AGENTS.md，支持片段拼装和手动定制两种模式 | 用户要求初始化、生成、创建 AGENTS.md |
-| `agents-md-maintainer`    | 维护已有 AGENTS.md，概念转规范，片段回流建议       | 用户要求补充、修正、更新已有规则     |
-| `agents-snippets-manager` | 管理片段库本身，新建、更新、校验片段文件           | 用户要求提取规则到片段库、管理片段   |
+| Skill                | 职责                                               | 触发场景                             |
+| -------------------- | -------------------------------------------------- | ------------------------------------ |
+| `init-agents`        | 从零生成 AGENTS.md，支持片段拼装和手动定制两种模式 | 用户要求初始化、生成、创建 AGENTS.md |
+| `update-agents`      | 维护已有 AGENTS.md，概念转规范，片段回流建议       | 用户要求补充、修正、更新已有规则     |
+| `manage-snippets`    | 管理片段库本身，新建、更新、校验片段文件           | 用户要求提取规则到片段库、管理片段   |
 
 ### 冲突处理
 
 用户通常不会仔细了解 Skill 之间的分工，只会说"帮我生成一个 AGENTS.md"。设计上通过 description 精准区分：
 
-- `agents-md-generator`：目标是项目 AGENTS.md，从零开始（初始化、生成、创建）
-- `agents-md-maintainer`：目标是已有 AGENTS.md，修改（补充、修正、更新）。description 中使用 `Use ONLY when the target AGENTS.md already exists`
-- `agents-snippets-manager`：目标是片段库，不是项目 AGENTS.md。description 中使用 `Use ONLY when the target is the snippets library`
+- `init-agents`：目标是项目 AGENTS.md，从零开始（初始化、生成、创建）
+- `update-agents`：目标是已有 AGENTS.md，修改（补充、修正、更新）。description 中使用 `Use ONLY when the target AGENTS.md already exists`
+- `manage-snippets`：目标是片段库，不是项目 AGENTS.md。description 中使用 `Use ONLY when the target is the snippets library`
 
 generator 内部自动判断使用片段拼装还是手动定制模式，用户不需要关心这个决策。
 
@@ -82,22 +82,22 @@ generator 在执行前先判断目标 AGENTS.md 的性质：
 .well-known/
 ├── skills/
 │   ├── index.json
-│   ├── agents-md-generator/           # Skill 1(生成AGENTS.md)
+│   ├── init-agents/                     # Skill 1(生成AGENTS.md)
 │   │   ├── SKILL.md
 │   │   └── references/
-│   │       ├── root-agents.md         # 根目录手动定制
-│   │       ├── nested-agents.md       # 子目录生成 + 父链去重
-│   │       └── snippets-assembler.md  # 片段匹配 + 拼装
-│   ├── agents-md-maintainer/          # Skill 2(维护已有的AGENTS.md)
+│   │       ├── root-agents.md           # 根目录手动定制
+│   │       ├── nested-agents.md         # 子目录生成 + 父链去重
+│   │       └── snippets-assembler.md    # 片段匹配 + 拼装
+│   ├── update-agents/                   # Skill 2(维护已有的AGENTS.md)
 │   │   ├── SKILL.md
 │   │   └── references/
-│   │       └── maintain-agents.md     # 维护 + 概念转规范 + 片段回流
-│   └── agents-snippets-manager/       # Skill 3(管理片段库)
+│   │       └── maintain-agents.md       # 维护 + 概念转规范 + 片段回流
+│   └── manage-snippets/                 # Skill 3(管理片段库)
 │       ├── SKILL.md
 │       └── references/
-│           └── snippet-writing.md     # 片段写作规范
-└── agents-snippets/                   # 片段库（数据，不是 Skill）
-    ├── AGENTS.md                      # 片段库规范
+│           └── snippet-writing.md       # 片段写作规范
+└── agents-snippets/                     # 片段库（数据，不是 Skill）
+    ├── AGENTS.md                        # 片段库规范
     ├── infrastructure/
     ├── architecture/
     └── style/
@@ -123,7 +123,7 @@ generator 在执行前先判断目标 AGENTS.md 的性质：
 
 ### 阶段 3：MCP Server
 
-- `agents-snippets-manager` 的核心逻辑迁移到 MCP Server
+- `manage-snippets` 的核心逻辑迁移到 MCP Server
 - MCP Server 暴露 `search_snippets`、`get_snippet`、`validate_snippet` 等工具
 - `agents-md-generator` 改为调用 MCP 工具，不再直接读文件
 - `agents-md-maintainer` 基本不变

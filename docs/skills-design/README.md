@@ -10,6 +10,6 @@
 
 ## 当前设计
 
-| 目录      | 对应 Skill                                                         | 状态             |
-| --------- | ------------------------------------------------------------------ | ---------------- |
-| `agents/` | agents-md-generator、agents-md-maintainer、agents-snippets-manager | 设计完成，待执行 |
+| 目录      | 对应 Skill                             | 状态   |
+| --------- | -------------------------------------- | ------ |
+| `agents/` | init-agents、update-agents、manage-snippets | 已完成 |

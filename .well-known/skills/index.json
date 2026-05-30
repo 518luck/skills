@@ -1,13 +1,26 @@
 {
     "skills": [
         {
-            "name": "agents-md-writer",
+            "name": "init-agents",
             "files": [
                 "SKILL.md",
                 "references/root-agents.md",
                 "references/nested-agents.md",
-                "references/maintain-agents.md",
                 "references/snippets-assembler.md"
+            ]
+        },
+        {
+            "name": "update-agents",
+            "files": [
+                "SKILL.md",
+                "references/maintain-agents.md"
+            ]
+        },
+        {
+            "name": "manage-snippets",
+            "files": [
+                "SKILL.md",
+                "references/snippet-writing.md"
             ]
         },
         {

@@ -1,6 +1,6 @@
 # 片段拼装规则
 
-本文件处理使用 agents-snippets 片段库拼装项目 AGENTS.md 的任务。
+本文件处理使用 agents-snippets 片段库拼装项目 AGENTS.md 的任务。采用三层拼装模型：项目类型 → 代码风格 → 基础设施。
 
 ## 前置判断：是否适合片段拼装
 
@@ -8,9 +8,21 @@
 
 适合片段拼装的信号：
 
-- 项目刚初始化，还没有 AGENTS.md。
+- 目录角色明确（前端/后端/CLI 等），片段库有对应项目类型。
 - 用户明确说"帮我用片段组装"或"帮我初始化"。
 - 项目使用了片段库中已有的基础设施（Redis、PG 等）。
+
+不适合片段拼装的信号：
+
+- 目录角色是"混合"，无法归入单一项目类型。
+- 项目有独特的架构模式，片段库中没有对应片段。
+- 用户说"按项目实际情况写"或"不要用模板"。
+
+判断结果：
+
+- 适合 → 执行本文件的拼装工作流。
+- 不适合 → 交给手动定制 reference（`root-agents.md` 或 `nested-agents.md`）。
+- 不确定 → 问用户。
 
 ## 片段库定位
 
@@ -21,91 +33,89 @@
 3. 如果片段库不存在，输出提示"片段库不可用，请使用手动定制模式"并中止拼装。
 4. 片段库存在时，继续执行后续匹配流程。
 
-不适合片段拼装的信号：
+## 三层拼装工作流
 
-- 项目有独特的架构模式，片段库中没有对应片段。
-- 用户说"按项目实际情况写"或"不要用模板"。
+### 第一层：项目类型匹配（project-types/）
 
-判断结果：
+项目类型是拼装的核心，决定项目的结构规则。
 
-- 适合 → 执行本文件的拼装工作流。
-- 不适合 → 交给手动定制 reference（`root-agents.md` 或 `nested-agents.md`）。
-- 不确定 → 问用户。
+匹配流程：
 
-## AGENTS.md 适用性分类
+1. 从目录画像获取"目录角色"。
+2. 检查片段库 `project-types/` 下是否有对应角色名的子目录。
+   - 目录角色是"前端" → 查找 `project-types/frontend/`
+   - 目录角色是"后端" → 查找 `project-types/backend/`
+   - 目录角色是"CLI" → 查找 `project-types/cli/`
+3. 如果有匹配的子目录：
+   - 必须包含 `_base.md`（通用结构规则）。
+   - 检查子目录下是否有匹配当前框架的细分文件（如 `web-nextjs.md`），有则追加。
+   - 如果没有框架匹配的细分文件，只用 `_base.md`。
+4. 如果没有匹配的子目录，第一层跳过。
 
-拼装时需要识别目标 AGENTS.md 的类型：
+框架匹配规则：
 
-| 类型 | 特征 | 处理方式 |
-|------|------|----------|
-| **可解耦型** | 包含多个通用基础设施/架构/风格规则 | 片段拼装 + 项目特有规则 |
-| **项目特有型** | 内容高度绑定项目业务逻辑 | 不拼装，走手动定制 |
-| **混合型** | 部分通用 + 部分项目特有 | 通用部分引用片段，特有部分单独写 |
+| 项目类型目录 | 细分文件 | 检测条件 |
+|-------------|---------|----------|
+| `frontend/` | `web-nextjs.md` | 存在 `next.config.*` 且有 `src/` 目录 |
+| `frontend/` | `web-vite-react.md` | 存在 `vite.config.*` 且依赖中有 React |
+| `frontend/` | `mobile-rn.md` | 依赖中有 `react-native` |
 
-## 拼装工作流
+如果片段库中新增了细分文件，此处的匹配规则应同步更新。匹配时读取 `project-types/` 对应子目录的文件列表，不要硬编码。
 
-### 第一步：收集项目上下文
+### 第二层：代码风格匹配（style/）
 
-读取以下文件判断项目特征：
+语言决定代码风格，不影响项目结构。
 
-1. `package.json`、`go.mod`、`pyproject.toml`、`Cargo.toml` 等 — 判断语言、运行时、依赖。
-2. 目录结构 — 判断架构模式（是否有 `src/`、`app/`、`prisma/` 等）。
-3. 已有配置文件 — 判断工具链（lint、test、CI）。
-4. 已有的 `AGENTS.md` — 如果存在，判断是否适合迁移到片段拼装。
+匹配流程：
 
-### 第二步：匹配片段
+1. 从目录画像获取"语言"和"单一/多语言"。
+2. **单一语言**：
+   - 匹配该语言对应的风格文件（如 `typescript.md`）。
+   - 始终匹配通用规范：`naming.md`、`comment.md`。
+3. **多语言**：
+   - 不匹配任何语言特定风格文件。
+   - 只匹配通用规范：`naming.md`、`comment.md`。
+   - 语言特定风格留给子目录 AGENTS.md。
 
-根据项目特征匹配片段库中的文件：
+匹配时读取 `style/` 目录列表，不要硬编码。
 
-1. 确定片段库位置：按"片段库定位"章节的流程查找。
-2. 按以下顺序匹配：
+### 第三层：基础设施匹配（infrastructure/）
 
-基础设施匹配（`infrastructure/`）：
+基础设施是附加规则，与项目类型和语言正交。
 
-- 检测到 Prisma → 匹配 `postgresql/_base.md` + `postgresql/ts-prisma.md`
-- 检测到 ioredis / go-redis / jedis → 匹配 `redis/_base.md` + 对应语言+包文件
-- 检测到 Resend / nodemailer 等 → 匹配 `email/_base.md` + 对应语言+包文件
-- 其他服务同理
+匹配流程：
 
-架构匹配（`architecture/`）：
+1. 从目录画像获取"依赖的服务"列表。
+2. 对每个检测到的服务：
+   - 读取 `infrastructure/{service}/_base.md`（必须包含）。
+   - 检查是否有匹配当前语言的 `{语言缩写}-{库名}.md`，有则追加。
+   - 如果语言+包文件不存在，只用 `_base.md` 并在输出中说明缺失。
 
-- 检测到 Next.js App Router + `src/` 目录 → 匹配 `nextjs-thin-route.md`
-- 检测到 FSD 目录结构 → 匹配 `fsd/_base.md` + `fsd/react.md`
-- 其他模式同理
+匹配时先读取 `infrastructure/` 目录列表获取所有可用服务，再按依赖匹配。
 
-风格匹配（`style/`）：
+## 变量替换
 
-- 检测到 TypeScript → 匹配 `typescript.md`
-- 检测到 Go → 匹配 `go.md`（如果存在）
-- 通用规范始终匹配：`naming.md`、`comment.md`
+匹配完成后，读取所有匹配的片段文件并替换变量：
 
-匹配规则：
-
-- 每个服务目录先匹配 `_base.md`，再匹配语言+包文件。
-- 如果语言+包文件不存在（片段库尚未覆盖），只用 `_base.md` 并在输出中说明缺失。
-- 架构和风格如果没有匹配项，跳过，不要强行套用。
-
-### 第三步：读取并替换变量
-
-1. 读取所有匹配的片段文件。
-2. 将片段中的 `{变量}` 替换为从项目文件中提取的实际值。
-3. 无法自动确定的变量保留为 `{变量名}` 并在输出中列出，提醒用户手动补充。
+1. 将片段中的 `{变量}` 替换为从项目文件中提取的实际值。
+2. 无法自动确定的变量保留为 `{变量名}` 并在输出中列出。
 
 常用变量自动提取逻辑：
 
 | 变量 | 提取来源 |
 |------|----------|
+| `{src_dir}` | 检测是否存在 `src/` 目录 |
+| `{pages_dir}` | 检测 `app/`（App Router）或 `pages/`（Pages Router） |
+| `{components_dir}` | 检测 `src/components/` 或 `components/` |
+| `{features_dir}` | 检测 `src/features/` 或 `features/` |
+| `{shared_dir}` | 检测 `src/shared/` 或 `shared/` |
+| `{infrastructure_dir}` | 检测 `src/shared/lib/infrastructure` 或类似目录 |
+| `{pkg_manager}` | 检测锁文件（pnpm-lock.yaml → pnpm 等） |
 | `{schema_dir}` | 检测 `prisma/schema/schema.prisma` 是否存在 |
 | `{generate_cmd}` | 读取 `package.json` 的 scripts |
 | `{migrate_cmd}` | 读取 `package.json` 的 scripts |
-| `{infrastructure_dir}` | 检测 `src/shared/lib/infrastructure` 或类似目录 |
-| `{pkg_manager}` | 检测锁文件（pnpm-lock.yaml → pnpm 等） |
-| `{typecheck_cmd}` | 读取 `package.json` 的 scripts |
-| `{lint_cmd}` | 读取 `package.json` 的 scripts |
 
-### 第四步：拼装
-
-拼装顺序：
+## 拼装顺序
 
 ```markdown
 # {项目名} — AI Agent 开发指南
@@ -116,23 +126,25 @@
 ## 项目结构
 （从实际目录结构生成）
 
-[基础设施片段 — 按服务排列]
+[第一层：项目类型片段]
+## 项目结构规则
+（project-types/{type}/_base.md 内容）
+（匹配的细分文件内容）
+
+[第二层：代码风格片段]
+## 代码风格
+（style/typescript.md 内容）
+（style/naming.md 内容）
+（style/comment.md 内容）
+
+[第三层：基础设施片段]
 ## Redis
-（redis/_base.md 内容）
-（redis/ts-ioredis.md 内容）
+（infrastructure/redis/_base.md 内容）
+（infrastructure/redis/ts-ioredis.md 内容）
 
 ## PostgreSQL
-（postgresql/_base.md 内容）
-（postgresql/ts-prisma.md 内容）
-
-[架构片段]
-## Next.js 路由层
-（nextjs-thin-route.md 内容）
-
-[风格片段]
-## 代码风格
-（typescript.md 内容）
-（naming.md 内容）
+（infrastructure/postgresql/_base.md 内容）
+（infrastructure/postgresql/ts-prisma.md 内容）
 
 [项目特有规则]
 ## 项目特定规则
@@ -143,18 +155,6 @@
 
 ## 子目录 AGENTS.md
 （导航，如果项目有子目录 AGENTS.md）
-```
-
-### 第五步：输出
-
-拼装完成后输出：
-
-```markdown
-已拼装：`<path>/AGENTS.md`
-匹配片段：<列出所有匹配的片段文件路径>
-未匹配：<列出检测到但片段库中未覆盖的服务/模式>
-未解析变量：<列出无法自动替换的变量及建议值>
-项目特有规则：<说明哪些内容是片段库无法覆盖的>
 ```
 
 ## 拼装规则
@@ -175,31 +175,20 @@
 
 ## 混合型处理
 
-当项目既有通用规则又有项目特有规则时：
+当目录角色是"混合"时：
 
-1. 通用规则部分使用片段拼装。
-2. 项目特有部分从项目文件提取或由用户补充。
-3. 两部分在 AGENTS.md 中明确分界：
-
-```markdown
-<!-- 以下规则来自片段库 -->
-## Redis
-...
-
-<!-- 以下为项目特有规则 -->
-## 项目特定规则
-...
-```
-
-不使用 HTML 注释也可以，但必须在拼装输出中说明哪些是片段、哪些是项目特有。
+1. 如果混合角色可以拆分为主角色 + 附加章节，按主角色拼装，附加章节手动补充。
+2. 如果无法确定主角色，不拼装，走手动定制模式。
+3. 混合目录的子目录如果各自角色明确，可以独立走片段拼装。
 
 ## 验证清单
 
 - 片段库已成功定位且可访问。
-- 所有匹配的 `_base.md` 已包含。
-- 语言+包文件与项目实际依赖一致。
+- 三层片段按顺序匹配，没有跳层。
+- 第一层匹配的 `_base.md` 已包含。
+- 第二层多语言时没有匹配语言特定风格文件。
+- 第三层每个服务的 `_base.md` 已包含。
 - 变量已替换为实际值或明确标注为待补充。
 - 没有拼装不相关的片段。
 - 项目特有规则与片段规则不重复。
 - 拼装后的 AGENTS.md 结构连贯，标题层级正确。
-- 没有残留的 `{变量名}` 占位符（或已在输出中说明）。

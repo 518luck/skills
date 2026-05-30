@@ -35,6 +35,7 @@ license: MIT
 ## 通用规则
 
 - 片段库路径：`.well-known/agents-snippets/`。
+- 片段按三层模型组织：`project-types/`（最重要）> `style/`（次要）> `infrastructure/`（辅助）。
 - 片段文件使用标准 Markdown，不要添加 YAML frontmatter。
 - 片段必须自包含，不假设其他片段的存在。
 - 片段中使用 `{变量名}` 标注项目特有路径/命令，变量在片段末尾的"变量"表格中列出。
@@ -46,7 +47,7 @@ license: MIT
 ```markdown
 操作：<新建 | 更新 | 删除 | 校验 | 查看>
 目标：`<path>`
-片段分类：<infrastructure | architecture | style>
+片段分类：<project-types | infrastructure | style>
 适用范围：<语言无关 | TypeScript | Go | ...>
 依赖包：<库名，或"无">
 变量：<使用的变量列表，或"无">
@@ -59,5 +60,5 @@ license: MIT
 - 片段自包含，不依赖其他片段。
 - 变量已在"变量"表格中列出。
 - 文件放在正确的分类目录下。
-- 如果涉及 `_base.md`，内容确实是语言无关的通用规则。
+- 如果涉及 `_base.md`，内容确实是通用规则。
 - 目录结构描述与实际文件一致。

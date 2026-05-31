@@ -47,7 +47,6 @@
 ```
 agents-snippets/
 ├── AGENTS.md                          # 片段库规范
-├── directory-roles.md                 # 目录角色判断参考列表
 ├── project-types/                     # 项目类型类（最重要）
 │   └── frontend/
 │       ├── _base.md                   # 前端通用结构规则
@@ -72,15 +71,16 @@ agents-snippets/
 - `style/` 按语言或关注点分文件。
 - 每个片段自包含，使用 `{变量}` 占位符。
 
-### 目录角色判断（init-agents 内部）
+### 技术栈扫描（init-agents 内部）
 
-init-agents 不再从"项目整体"判断复杂度，而是从"AGENTS.md 要放在哪个目录"出发：
+init-agents 从"AGENTS.md 要放在哪个目录"出发，扫描技术栈直接匹配片段库：
 
 1. 扫描目标目录（最多 2 层）。
-2. 对照 `directory-roles.md` 判断目录角色（前端/后端/基础设施/...）。
-3. 检测语言、框架、依赖的服务。
-4. 查片段库匹配，输出目录画像。
-5. 根据画像决定拼装还是手动定制。
+2. 检测技术栈：语言、框架、依赖的服务。
+3. 直接拿扫描结果去片段库匹配（项目类型 → 代码风格 → 基础设施）。
+4. 输出目录画像，根据匹配结果决定拼装还是手动定制。
+
+不需要中间的"角色分类"层，片段库的目录结构本身就是分类体系。
 
 ## 目录结构
 
@@ -91,7 +91,7 @@ init-agents 不再从"项目整体"判断复杂度，而是从"AGENTS.md 要放�
 │   ├── init-agents/
 │   │   ├── SKILL.md
 │   │   └── references/
-│   │       ├── project-analyzer.md     # 目录扫描 + 角色判断
+│   │       ├── project-analyzer.md     # 目录扫描 + 技术栈检测 + 片段匹配
 │   │       ├── root-agents.md           # 根目录手动定制
 │   │       ├── nested-agents.md         # 子目录生成 + 父链去重
 │   │       └── snippets-assembler.md    # 三层拼装
@@ -105,7 +105,6 @@ init-agents 不再从"项目整体"判断复杂度，而是从"AGENTS.md 要放�
 │           └── snippet-writing.md
 └── agents-snippets/
     ├── AGENTS.md
-    ├── directory-roles.md
     ├── project-types/
     │   └── frontend/
     ├── infrastructure/
@@ -118,18 +117,18 @@ init-agents 不再从"项目整体"判断复杂度，而是从"AGENTS.md 要放�
 
 - 片段库用 Git 仓库中的 `.md` 文件存储
 - Skill 直接读文件系统做匹配和拼装
-- 目录角色列表是硬编码的 `directory-roles.md`
+- 技术栈扫描直接匹配片段库，不需要中间角色分类
 
 ### 阶段 2：结构化索引
 
 - 片段库增长到 50+ 时，引入 JSON 索引
-- 目录角色列表变为可动态维护的配置
+- 片段库目录结构本身就是分类体系
 
 ### 阶段 3：MCP Server + 管理后台
 
 - 核心逻辑迁移到 MCP Server
-- 暴露 `search_snippets`、`get_snippet`、`validate_snippet`、`list_directory_roles` 等工具
-- 管理后台支持动态新增项目类型、目录角色和片段
+- 暴露 `search_snippets`、`get_snippet`、`validate_snippet` 等工具
+- 管理后台支持动态新增项目类型和片段
 - 存储可以迁移到数据库
 
 ## 设计讨论记录
@@ -138,15 +137,25 @@ init-agents 不再从"项目整体"判断复杂度，而是从"AGENTS.md 要放�
 
 前端项目无论用 TypeScript 还是 Python，无论做网站还是浏览器扩展，核心结构问题都是一样的：UI 层与业务逻辑的解耦、路由层与组件的分离、状态管理的边界。语言只影响代码风格，不影响项目结构。因此片段库以 `project-types/` 为最顶层维度。
 
-### 为什么从"项目复杂度"改为"目录角色"
+### 为什么不需要"角色分类"层
+
+早期方案引入了 `directory-roles.md` 角色分类表，AI 先判断目录角色再映射到片段。实际上这是多余的一层间接：
+
+1. AI 扫完目录后已经知道"这是 Next.js 前端项目，用了 TypeScript + Redis"。
+2. 直接拿这些信息去片段库匹配即可，不需要先归类为"前端角色"再查表。
+3. 片段库的目录结构（`project-types/frontend/`、`infrastructure/redis/`、`style/typescript.md`）本身就是最好的分类体系。
+
+删除角色分类层后，流程简化为：扫描技术栈 → 直接匹配片段库。
+
+### 为什么从"项目复杂度"改为"目录级扫描"
 
 旧方案将项目分为 simple/mixed/complex 三种复杂度，问题是：
 
 1. 复杂度是整个项目的属性，但 AGENTS.md 是目录级别的。
-2. 子目录可能跟整体项目类型不同（如 Next.js 项目的 `src/shared/lib/infrastructure/` 是基础设施角色）。
+2. 子目录可能跟整体项目类型不同（如 Next.js 项目的 `src/shared/lib/infrastructure/` 是基础设施）。
 3. AI 判断复杂度容易出错，引入不必要的分支逻辑。
 
-新方案直接判断"目标目录的角色"，更精确，且与片段库的 `project-types/` 维度对齐。
+新方案直接扫描目标目录的技术栈，输出目录画像，根据片段库匹配结果决定策略。
 
 ### 为什么选择"服务为主轴"而非"语言为主轴"（infrastructure/）
 

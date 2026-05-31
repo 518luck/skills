@@ -11,7 +11,6 @@
 ```text
 agents-snippets/
 ├── AGENTS.md                          # 本文件：片段库规范
-├── directory-roles.md                 # 目录角色判断参考列表
 ├── project-types/                     # 项目类型类（按项目类型组织，最重要的维度）
 │   └── frontend/                      # 前端项目
 │       ├── _base.md                   # 前端通用项目结构规则（语言无关）

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "conventions": [
+    {
+      "id": "structure.fsd",
+      "file": "structure/fsd.md",
+      "category": "structure",
+      "title": "FSD 前端分层结构",
+      "description": "适用于使用路由、组件、features、shared、API、lib 等分层的前端项目。",
+      "tags": ["frontend", "fsd", "src", "features", "shared", "api", "lib"],
+      "appliesWhen": [
+        "项目是前端项目",
+        "存在 src/features、src/shared、features 或 shared 等分层目录"
+      ],
+      "notFor": [
+        "纯后端项目",
+        "没有明显分层目录的小型页面项目"
+      ],
+      "variables": [
+        "src_dir",
+        "pages_dir",
+        "components_dir",
+        "features_dir",
+        "shared_dir",
+        "api_dir",
+        "lib_dir"
+      ]
+    },
+    {
+      "id": "structure.nextjs-thin-route",
+      "file": "structure/nextjs-thin-route.md",
+      "category": "structure",
+      "title": "Next.js App Router 薄路由层",
+      "description": "适用于使用 Next.js App Router，并需要保持 app/ 路由层只做页面组装的项目。",
+      "tags": ["frontend", "nextjs", "app-router", "app", "route"],
+      "appliesWhen": [
+        "依赖中包含 next 或存在 next.config.*",
+        "存在 app/ 目录"
+      ],
+      "notFor": [
+        "未使用 Next.js 的项目",
+        "只使用 Pages Router 且不存在 app/ 目录的项目"
+      ],
+      "variables": []
+    },
+    {
+      "id": "style.typescript",
+      "file": "style/typescript.md",
+      "category": "style",
+      "title": "TypeScript 代码风格",
+      "description": "适用于 TypeScript 或 TSX 项目，约束类型、React 组件、控制流和检查命令。",
+      "tags": ["typescript", "tsx", "react", "lint", "typecheck"],
+      "appliesWhen": [
+        "项目主要语言是 TypeScript",
+        "存在 .ts 或 .tsx 文件，或 tsconfig.json"
+      ],
+      "notFor": [
+        "不使用 TypeScript 的项目",
+        "混合项目根目录中不应放语言专属约定"
+      ],
+      "variables": ["typecheck_cmd", "lint_cmd"]
+    },
+    {
+      "id": "style.naming",
+      "file": "style/naming.md",
+      "category": "style",
+      "title": "命名规范",
+      "description": "适用于所有项目的通用命名规范，包含文件名、变量、函数、类型和环境变量命名。",
+      "tags": ["common", "naming", "style", "universal"],
+      "appliesWhen": ["任何项目都可以采用"],
+      "notFor": [],
+      "variables": []
+    },
+    {
+      "id": "style.comment",
+      "file": "style/comment.md",
+      "category": "style",
+      "title": "注释规范",
+      "description": "适用于需要中文注释约束的项目，要求关键函数、组件、类和非平凡逻辑说明业务目的。",
+      "tags": ["common", "comment", "chinese", "style", "universal"],
+      "appliesWhen": ["团队要求中文注释或项目已有中文注释约定"],
+      "notFor": [],
+      "variables": []
+    },
+    {
+      "id": "infrastructure.redis",
+      "file": "infrastructure/redis.md",
+      "category": "infrastructure",
+      "title": "Redis 约定",
+      "description": "适用于使用 Redis 的项目，约束 key 命名、TTL、连接管理、序列化和禁用命令。",
+      "tags": ["redis", "cache", "session", "rate-limit", "infrastructure"],
+      "appliesWhen": [
+        "依赖中包含 redis、ioredis、go-redis 等 Redis 客户端",
+        "项目目录或配置中出现 Redis 适配层或 Redis 连接配置"
+      ],
+      "notFor": ["未使用 Redis 的项目"],
+      "variables": ["infrastructure_dir"]
+    },
+    {
+      "id": "infrastructure.postgresql",
+      "file": "infrastructure/postgresql.md",
+      "category": "infrastructure",
+      "title": "PostgreSQL 约定",
+      "description": "适用于使用 PostgreSQL 或常见 ORM 的项目，约束 schema、migration、Client 生成和数据库操作。",
+      "tags": ["postgresql", "postgres", "database", "prisma", "typeorm", "gorm", "migration", "infrastructure"],
+      "appliesWhen": [
+        "依赖中包含 prisma、typeorm、pg、gorm 等数据库或 ORM 相关包",
+        "存在 prisma schema、migration 目录或 PostgreSQL 连接配置"
+      ],
+      "notFor": ["未使用 PostgreSQL 或 ORM 的项目"],
+      "variables": ["schema_dir", "generate_cmd", "migrate_cmd"]
+    },
+    {
+      "id": "infrastructure.email",
+      "file": "infrastructure/email.md",
+      "category": "infrastructure",
+      "title": "邮件服务约定",
+      "description": "适用于使用邮件发送服务的项目，约束适配层、模板、错误处理和敏感信息。",
+      "tags": ["email", "mail", "smtp", "sendgrid", "ses", "template", "infrastructure"],
+      "appliesWhen": [
+        "依赖中包含 nodemailer、@sendgrid/mail、AWS SES SDK 等邮件发送库",
+        "项目目录或配置中出现邮件发送适配层或邮件模板"
+      ],
+      "notFor": ["未使用邮件发送能力的项目"],
+      "variables": ["infrastructure_dir"]
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 ---
 name: init-agents
-description: 从零生成项目 AGENTS.md。当用户要求初始化、生成、创建 AGENTS.md，或新项目需要写 AI 规则时使用。自动扫描项目技术栈并选择适用的约定库文件填充模板。
+description: 从零生成项目 AGENTS.md。当用户要求初始化、生成、创建 AGENTS.md，或新项目需要写 AI 规则时使用。自动收集项目信号并选择适用的约定库文件填充模板。
 license: MIT
 ---
 
 # Init Agents
 
-从零生成项目 `AGENTS.md`。按 8 步流程：自动判断范围 → 选模板 → 扫描技术栈 → 选择适用的约定文件 → 填充约定 → 填充事实 → 更新上下文感知加载 → 验证输出。
+从零生成项目 `AGENTS.md`。按 8 步流程：确定目标目录 → 收集项目信号 → 判断范围并选模板 → 选择适用的约定文件 → 填充约定 → 填充事实 → 更新上下文感知加载 → 验证输出。
 
 ## 使用场景
 
@@ -19,35 +19,39 @@ license: MIT
 
 ### Step 1：确定目标目录
 
-用户指定了目录？用用户指定的。否则默认仓库根目录。
+用户指定了目录？使用用户指定的。否则默认仓库根目录。
 
-### Step 2：判断范围
+### Step 2：收集项目信号
 
-读取 `references/scope-templates.md` 的范围判断逻辑，自动判断目标属于范围 A/B/C/D。范围类型仅作为内部模板选择依据，不要要求用户理解或确认。
+读取 `references/convention-matcher.md` 的项目信号收集规则，扫描目标目录并产出内部项目信号。
 
-只有目标目录不明确、扫描证据冲突，或将覆盖已有 `AGENTS.md` 时才询问用户。
+项目信号包括：
 
-### Step 3：选模板
+- 目标目录是否为仓库根目录。
+- 技术栈文件：`package.json`、`go.mod`、`pyproject.toml` 等。
+- 框架识别文件：`next.config.*`、`vite.config.*`、`nuxt.config.*` 等，用于辅助判断项目框架，不直接写入 AGENTS.md。
+- 依赖列表：Redis、PostgreSQL、邮件服务等相关依赖。
+- 目录结构：`app/`、`src/`、`features/`、`shared/` 等。
+- README、包管理命令、已有 AGENTS.md、子目录场景的祖先 AGENTS.md。
 
-读取 `references/scope-templates.md`，选择对应模板：
+这些信号供后续步骤复用：Step 3 用于判断范围和选择模板，Step 4 用于选择约定文件，Step 6 用于填充项目事实。不要把原始扫描结果直接写入 AGENTS.md。
+
+只有目标目录不明确、项目信号冲突，或将覆盖已有 `AGENTS.md` 时才询问用户。
+
+### Step 3：判断范围并选模板
+
+读取 `references/scope-templates.md`，使用 Step 2 的项目信号自动判断内部范围 A/B/C/D，并选择对应模板：
 
 - 范围 A → 模板 A
 - 范围 B → 模板 B
 - 范围 C → 模板 C
 - 范围 D → 模板 D
 
-同时执行上下文收集：读取 README、package.json、配置文件、已有 AGENTS.md 等。子目录场景读取父链上所有祖先 AGENTS.md。
-
 ### Step 4：选择适用的约定文件
 
-读取 `references/convention-matcher.md`，根据项目扫描结果，从 `.well-known/agents-snippets/` 中选择应该写入 AGENTS.md 的约定文件。
+读取 `references/convention-matcher.md` 的约定文件选择规则，基于 Step 2 的项目信号，从 `.well-known/agents-snippets/` 中选择应该写入 AGENTS.md 的约定文件。
 
-扫描依据包括：
-
-- 技术栈文件：`package.json`、`go.mod`、`pyproject.toml` 等。
-- 框架配置：`next.config.*`、`vite.config.*`、`nuxt.config.*` 等。
-- 依赖列表：Redis、PostgreSQL、邮件服务等相关依赖。
-- 目录结构：`app/`、`src/`、`features/`、`shared/` 等。
+选择时先读取 `.well-known/agents-snippets/index.json` 初筛候选，再读取候选约定文件正文；不要遍历读取所有约定 Markdown。
 
 选择结果按三个分类进入模板：
 
@@ -71,7 +75,7 @@ license: MIT
 
 ### Step 6：填充项目事实
 
-AI 扫描项目提取非约定内容：
+使用 Step 2 的项目信号提取非约定内容：
 
 - 项目概览（1-3 句描述）
 - 构建/测试命令
@@ -118,16 +122,16 @@ AI 扫描项目提取非约定内容：
 - structure/：<约定文件列表，或"无">
 - style/：<约定文件列表，或"无">
 - infrastructure/：<约定文件列表，或"无">
-项目事实：<概览 + 命令 + gotchas 的简要说明>
-上下文感知加载：<已更新根目录 AGENTS.md | 根目录不存在，已跳过 | 无需更新>
-验证：<已检查的项目>
+  项目事实：<概览 + 命令 + gotchas 的简要说明>
+  上下文感知加载：<已更新根目录 AGENTS.md | 根目录不存在，已跳过 | 无需更新>
+  验证：<已检查的项目>
 ```
 
 ## 验证
 
 - 检查目标文件名是 `AGENTS.md`。
-- 检查已自动判断范围并选择对应模板，没有要求用户选择 A/B/C/D。
-- 检查已读取 `scope-templates.md` 和 `convention-matcher.md`。
+- 检查已先收集项目信号，再用这些信号判断范围、选择模板和选择约定文件。
+- 检查已读取 `convention-matcher.md` 和 `scope-templates.md`。
 - 检查内容没有保留 `{变量名}` 占位符（除非无法自动提取）。
 - 检查内容没有 `<占位符>`、`[待补充]`、`TODO` 等未完成内容。
 - 检查所有命令都能从项目文件或用户明确说明中找到依据。

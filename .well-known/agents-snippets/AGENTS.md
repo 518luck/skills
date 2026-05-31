@@ -1,6 +1,6 @@
 # 约定库规范
 
-本目录维护可复用的团队约定（conventions），供 init-agents skill 按分类匹配并原文复制到项目 AGENTS.md 中。
+本目录维护可复用的团队约定（conventions）。`index.json` 提供选择元数据，约定 Markdown 提供可原文复制到项目 AGENTS.md 的正文。
 
 ## 约定是什么
 
@@ -11,6 +11,7 @@
 ```text
 agents-snippets/
 ├── AGENTS.md                  # 本文件：约定库规范
+├── index.json                 # 约定选择索引：供 AI、Skill、MCP 和后台初筛
 ├── structure/                 # 分类：代码库结构
 │   ├── fsd.md                 # FSD 架构约定
 │   └── nextjs-thin-route.md   # Next.js 薄路由层约定
@@ -23,6 +24,55 @@ agents-snippets/
     ├── postgresql.md          # PostgreSQL 约定
     └── email.md               # 邮件服务约定
 ```
+
+## 索引文件
+
+`index.json` 是约定库的选择索引，只存给 AI、Skill、MCP 和后台使用的元数据，不存会复制进项目 AGENTS.md 的正文。
+
+约定正文仍由对应 `.md` 文件维护。生成项目 AGENTS.md 时，AI 先读 `index.json` 初筛候选约定，再读取候选 `.md` 文件正文。
+
+### index.json 结构
+
+```json
+{
+  "version": 1,
+  "conventions": [
+    {
+      "id": "structure.fsd",
+      "file": "structure/fsd.md",
+      "category": "structure",
+      "title": "FSD 前端分层结构",
+      "description": "适用于使用 features/shared 分层的前端项目。",
+      "tags": ["frontend", "fsd", "src"],
+      "appliesWhen": ["项目是前端项目", "存在 src/features 或 src/shared"],
+      "notFor": ["纯后端项目"],
+      "variables": ["src_dir", "features_dir", "shared_dir"]
+    }
+  ]
+}
+```
+
+字段规则：
+
+- `id`：全局唯一，格式建议为 `{category}.{name}`，如 `structure.fsd`。
+- `file`：相对 `agents-snippets/` 的 Markdown 文件路径，必须真实存在。
+- `category`：必须是 `structure`、`style` 或 `infrastructure`，并与 `file` 的一级目录一致。
+- `title`：给 AI 和后台展示的短标题。
+- `description`：一句话说明适用场景，用于初筛，不会写入项目 AGENTS.md。
+- `tags`：用于检索和初筛的关键词，使用小写英文短词。
+- `appliesWhen`：采用该约定需要满足的项目信号。
+- `notFor`：明确不适用的场景；没有则写空数组。
+- `variables`：约定正文中使用的变量名，不带 `{}`。
+
+### 维护要求
+
+每次新增、删除、移动、重命名约定文件，必须同步维护 `index.json`。
+
+每次修改约定标题、适用范围、变量、标签或描述，也必须同步维护 `index.json`。
+
+不要在约定 Markdown 中添加 YAML frontmatter 或选择元数据；约定 Markdown 只放会复制进项目 AGENTS.md 的正文。
+
+AI 或用户维护约定库时，必须检查 `index.json` 与实际文件一致。
 
 ## 三个分类
 
@@ -155,4 +205,6 @@ agents-snippets/
 3. 按命名规则选择文件名。
 4. 按约定文件结构写作。
 5. 在文件中使用的变量必须在"变量"表格中列出。
-6. 检查内容可以直接作为 AGENTS.md 的一个章节使用。
+6. 在 `index.json` 中新增或更新对应条目。
+7. 检查 `index.json` 中的 `file`、`category`、`variables` 与约定文件一致。
+8. 检查内容可以直接作为 AGENTS.md 的一个章节使用。

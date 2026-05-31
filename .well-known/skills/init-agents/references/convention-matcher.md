@@ -1,10 +1,14 @@
-# 约定文件选择规则
+# 项目信号收集与约定文件选择
 
-本文件定义如何扫描项目技术栈，并从 `.well-known/agents-snippets/` 中选择应该写入 AGENTS.md 的约定文件。init-agents 的 Step 4 使用本文件。
+本文件定义两件事：先扫描目标目录产出项目信号，再用这些信号从 `.well-known/agents-snippets/` 中选择应该写入 AGENTS.md 的约定文件。
+
+项目信号会被多个步骤复用：`scope-templates.md` 用它判断范围和选择模板，本文件后半部分用它选择约定文件，`SKILL.md` Step 6 用它填充项目事实。
 
 ## 约定库位置
 
 默认位置：`.well-known/agents-snippets/`
+
+必须存在选择索引：`.well-known/agents-snippets/index.json`
 
 三个分类目录：
 
@@ -12,104 +16,92 @@
 - `style/` — 代码风格约定
 - `infrastructure/` — 基础设施约定
 
-## 扫描流程
+## 项目信号收集
 
-### 第一步：扫描技术栈
+### 扫描范围
 
 扫描目标目录，最多深入 2 层：
 
 1. 列出目标目录的子目录名和文件名。
 2. 读取技术栈文件（`package.json`、`go.mod`、`pyproject.toml`、`Cargo.toml` 等）。
-3. 读取框架配置（`next.config.*`、`nuxt.config.*`、`nest-cli.*` 等）。
+3. 读取框架识别文件（`next.config.*`、`vite.config.*`、`nuxt.config.*`、`nest-cli.*` 等），用于辅助判断项目框架，不直接写入 AGENTS.md。
 4. 如果是根目录，额外扫描顶层目录结构判断整体布局。
 
-从扫描结果提取：
+从扫描结果提取项目信号：
 
-| 检测项 | 判断依据 |
-|--------|---------|
-| 主语言 | 文件扩展名 + 依赖文件（`.ts`/`.tsx` 多 → TypeScript，`go.mod` → Go，等等） |
-| 单一/多语言 | 统计文件扩展名种类，1 种 → 单一，2+ 种 → 多语言 |
-| 框架 | 依赖中的框架名（React、Vue、Next.js、NestJS、FastAPI 等） |
-| 包管理器 | 锁文件（`pnpm-lock.yaml` → pnpm，`yarn.lock` → yarn，等等） |
-| 依赖的服务 | `package.json` dependencies / `go.mod` require 中的服务相关包 |
+| 信号 | 判断依据 | 后续用途 |
+|------|---------|---------|
+| 是否仓库根目录 | 目标目录与 Git root 对比 | 判断范围 A/B/C/D |
+| 主语言 | 文件扩展名 + 依赖文件（`.ts`/`.tsx` 多 → TypeScript，`go.mod` → Go，等等） | 判断单一/混合项目，选择 style 约定 |
+| 单一/多语言 | 统计文件扩展名种类，1 种 → 单一，2+ 种 → 多语言 | 判断范围 A/B |
+| 框架 | 依赖中的框架名 + 框架识别文件（React、Vue、Next.js、NestJS、FastAPI 等） | 判断范围，选择 structure 约定 |
+| 包管理器 | 锁文件（`pnpm-lock.yaml` → pnpm，`yarn.lock` → yarn，等等） | 填充命令和变量 |
+| 依赖的服务 | `package.json` dependencies / `go.mod` require 中的服务相关包 | 选择 infrastructure 约定，判断范围 D |
+| 目录结构 | 目录名和关键路径（`app/`、`src/`、`features/`、`shared/` 等） | 判断范围，选择 structure 约定，填充项目结构 |
+| 已有 AGENTS.md | 目标目录和祖先目录中的 `AGENTS.md` | 避免重复父级规则，维护上下文感知加载 |
+| 开发命令 | `package.json` scripts、Makefile、justfile 等 | 填充构建与测试命令 |
 
-### 第二步：选择约定文件
+项目信号是内部中间结果，不要直接原样写入 AGENTS.md。
 
-读取约定库的三个分类目录，拿扫描结果选择适用的约定文件。
+## 约定文件选择
 
-#### structure/ 选择
+### 第一步：读取索引
 
-| 检测信号 | 采用约定 |
-|---------|---------|
-| 前端项目（React/Vue/Svelte 等）+ `src/` 下有分层目录 | `structure/fsd.md` |
-| Next.js 项目 + `app/` 目录存在 | `structure/nextjs-thin-route.md` |
+读取 `.well-known/agents-snippets/index.json`，不要遍历读取所有约定 Markdown 正文。
 
-选择时读取 `structure/` 目录列表获取所有可用约定，不要硬编码。
+如果 `index.json` 不存在、JSON 无效、字段缺失或引用了不存在的 Markdown 文件，停止选择约定文件并提示先修复索引。
 
-#### style/ 选择
+### 第二步：校验索引
 
-选择规则取决于内部范围类型：
+逐项检查：
 
-**单一项目（范围 A）：**
-选择所有适用的 style 约定，包括语言专属的。
+- `file` 指向的 Markdown 文件真实存在。
+- `category` 是 `structure`、`style` 或 `infrastructure`。
+- `category` 与 `file` 的一级目录一致。
+- `variables` 中的变量名能在对应 Markdown 的 `## 变量` 表格中找到，或 Markdown 不需要变量。
+- `tags`、`appliesWhen`、`notFor` 是给 AI 选择用的元数据，不会写入项目 AGENTS.md。
 
-| 检测信号 | 采用约定 |
-|---------|---------|
-| TypeScript | `style/typescript.md` |
-| 任何语言 | `style/naming.md` |
-| 任何语言 | `style/comment.md` |
+### 第三步：按项目信号初筛
 
-**混合项目根目录（范围 B）：**
-只选择所有子目录共用的通用约定，不选择语言专属约定。
+使用项目信号对 `index.json` 条目做初筛：
 
-| 检测信号 | 采用约定 |
-|---------|---------|
-| 任何语言 | `style/naming.md` |
-| 任何语言 | `style/comment.md` |
+- `tags` 与语言、框架、服务、目录结构等项目信号相符。
+- `appliesWhen` 能被项目信号支持。
+- `notFor` 没有命中当前项目。
+- 内部范围 B（混合项目根目录）只选择通用 style 约定；语言、框架、服务专属约定留给对应子目录 AGENTS.md。
+- 内部范围 D（基础设施子目录）优先选择当前服务对应的 infrastructure 约定。
 
-语言专属约定（如 `typescript.md`）留给对应的子目录 AGENTS.md。
+不要因为文件名相似就采用约定，必须有项目信号支撑。
 
-**子目录（范围 C/D）：**
-选择该子目录技术栈对应的 style 约定，规则同单一项目。
+### 第四步：读取候选正文
 
-#### infrastructure/ 选择
+只读取初筛后的候选 Markdown 文件正文，检查内容是否确实适用于当前项目。
 
-| 检测信号 | 采用约定 |
-|---------|---------|
-| `ioredis` / `redis` / `go-redis` 等依赖 | `infrastructure/redis.md` |
-| `prisma` / `typeorm` / `pg` / `gorm` 等依赖 | `infrastructure/postgresql.md` |
-| `nodemailer` / `@sendgrid/mail` / `aws-sdk SES` 等依赖 | `infrastructure/email.md` |
+如果多个约定同时适用且不冲突，可以同时采用。如果约定互斥，只采用证据更强的一个；无法判断时询问用户具体事实。
 
-选择时先读取 `infrastructure/` 目录列表获取所有可用约定，再按依赖选择。
-
-### 第三步：确定采用列表
+### 确定采用列表
 
 默认自动采用所有证据明确的约定文件，不把候选列表作为必选交互发给用户。内部记录采用列表，格式：
 
 ```
 ## 采用约定
 
-根据技术栈扫描结果，采用以下约定：
+根据项目信号，采用以下约定：
 
 ### structure/
-- [x] fsd.md — 检测到前端项目 + src/ 分层目录
-- [x] nextjs-thin-route.md — 检测到 Next.js + app/ 目录
+- [x] <file>.md — <采用依据>
 
 ### style/
-- [x] typescript.md — 检测到 TypeScript
-- [x] naming.md — 通用命名约定
-- [x] comment.md — 通用注释约定
+- [x] <file>.md — <采用依据>
 
 ### infrastructure/
-- [x] redis.md — 检测到 ioredis 依赖
-- [x] postgresql.md — 检测到 prisma 依赖
-- [ ] email.md — 未检测到相关依赖
+- [x] <file>.md — <采用依据>
 
 ```
 
 只有以下情况才询问用户：
 
-- 扫描证据冲突。
+- 项目信号冲突。
 - 多个互斥约定同时适用。
 - 某个约定可能适用，但缺少决定性证据。
 - 用户明确要求手动选择约定。

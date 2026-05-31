@@ -28,6 +28,46 @@ infrastructure/   → 基础设施约定（服务怎么用）
 
 所有文件名只使用小写字母、数字和中划线，符合 `^[a-z0-9]+(-[a-z0-9]+)*$`。
 
+## index.json 选择索引
+
+约定库必须维护 `.well-known/agents-snippets/index.json`。该文件只存 AI、Skill、MCP 和后台用于筛选约定的元数据，不存会复制进项目 AGENTS.md 的正文。
+
+约定 Markdown 不要写 YAML frontmatter，也不要写选择标签、适用条件等元数据；这些内容统一写入 `index.json`。
+
+`index.json` 条目格式：
+
+```json
+{
+  "id": "structure.fsd",
+  "file": "structure/fsd.md",
+  "category": "structure",
+  "title": "FSD 前端分层结构",
+  "description": "适用于使用 features/shared 分层的前端项目。",
+  "tags": ["frontend", "fsd", "src"],
+  "appliesWhen": ["项目是前端项目", "存在 src/features 或 src/shared"],
+  "notFor": ["纯后端项目"],
+  "variables": ["src_dir", "features_dir", "shared_dir"]
+}
+```
+
+字段规则：
+
+- `id` 全局唯一，建议格式为 `{category}.{name}`。
+- `file` 是相对 `agents-snippets/` 的路径，必须真实存在。
+- `category` 必须是 `structure`、`style` 或 `infrastructure`，并与 `file` 的一级目录一致。
+- `title` 和 `description` 用于 AI 初筛和后台展示。
+- `tags` 用小写英文短词，便于检索。
+- `appliesWhen` 记录采用该约定需要满足的项目信号。
+- `notFor` 记录明确不适用场景；没有则写空数组。
+- `variables` 记录约定正文中的变量名，不带 `{}`。
+
+维护规则：
+
+- 新增约定文件时，必须新增 `index.json` 条目。
+- 删除约定文件时，必须删除 `index.json` 条目。
+- 移动或重命名约定文件时，必须更新 `file` 和 `id`（如需要）。
+- 修改约定适用范围、标题、描述、标签或变量时，必须同步更新对应条目。
+
 ## 自包含规则
 
 每个约定文件必须独立可读，不假设其他约定的存在。如果规则依赖另一个服务的约定，在文件内部写明。
@@ -114,7 +154,9 @@ infrastructure/   → 基础设施约定（服务怎么用）
 3. 按命名规则选择文件名。
 4. 按约定文件结构写作。
 5. 在文件中使用的变量必须在"变量"表格中列出。
-6. 检查内容可以直接作为 AGENTS.md 的一个章节使用。
+6. 在 `index.json` 中新增对应条目。
+7. 检查 `index.json` 的 `file`、`category`、`variables` 与约定文件一致。
+8. 检查内容可以直接作为 AGENTS.md 的一个章节使用。
 
 ## 校验清单
 
@@ -122,6 +164,10 @@ infrastructure/   → 基础设施约定（服务怎么用）
 - 约定自包含，不假设其他约定存在。
 - 约定范围单一（通用或专属，不混合）。
 - 变量在"变量"表格中列出。
+- `index.json` 包含该约定条目。
+- `index.json` 的 `file` 指向真实文件。
+- `index.json` 的 `category` 与文件目录一致。
+- `index.json` 的 `variables` 与约定文件变量一致。
 - 放在正确的分类目录下。
 - 没有 YAML frontmatter。
 - 没有 `<占位符>`、`[待补充]`、`TODO`。

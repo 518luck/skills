@@ -17,7 +17,7 @@
 
 | Skill | 职责 | 触发场景 |
 |-------|------|---------|
-| `init-agents` | 从零生成 AGENTS.md，8 步流程：自动判断范围→模板→选择约定文件→填充→事实→上下文感知加载→验证 | 用户要求初始化、生成、创建 AGENTS.md |
+| `init-agents` | 从零生成 AGENTS.md，8 步流程：目标目录→项目信号→范围模板→选择约定文件→填充→上下文感知加载→验证 | 用户要求初始化、生成、创建 AGENTS.md |
 | `update-agents` | 维护已有 AGENTS.md，概念转规范，约定回流建议 | 用户要求补充、修正、更新已有规则 |
 | `manage-snippets` | 管理约定库本身，新建、更新、校验约定文件 | 用户要求提取规则到约定库、管理约定 |
 
@@ -67,6 +67,7 @@ infrastructure/   → 基础设施约定（服务怎么用）
 ```
 agents-snippets/
 ├── AGENTS.md                  # 约定库规范
+├── index.json                 # 选择索引：供 AI、Skill、MCP 和后台初筛
 ├── structure/                 # 分类：代码库结构
 │   ├── fsd.md                 # FSD 架构约定
 │   └── nextjs-thin-route.md   # Next.js 薄路由层约定
@@ -83,13 +84,45 @@ agents-snippets/
 #### 关键约定
 
 - 每个约定文件自包含，使用 `{变量}` 占位符。
+- `index.json` 存放选择元数据，约定 Markdown 只存会复制进 AGENTS.md 的正文。
 - 约定内容原文复制到 AGENTS.md，不改写措辞。
 - 每个约定文件必须有单一范围（通用或专属）。
 - 混合项目根目录只选通用约定，专属约定留给子目录。
 
+#### 选择索引
+
+`agents-snippets/index.json` 是当前文件系统方案和未来 MCP/后台方案共用的数据模型雏形。
+
+```json
+{
+  "version": 1,
+  "conventions": [
+    {
+      "id": "structure.fsd",
+      "file": "structure/fsd.md",
+      "category": "structure",
+      "title": "FSD 前端分层结构",
+      "description": "适用于使用 features/shared 分层的前端项目。",
+      "tags": ["frontend", "fsd", "src"],
+      "appliesWhen": ["项目是前端项目", "存在 src/features 或 src/shared"],
+      "notFor": ["纯后端项目"],
+      "variables": ["src_dir", "features_dir", "shared_dir"]
+    }
+  ]
+}
+```
+
+init-agents 的约定选择流程：
+
+1. 先读取 `index.json`，用项目信号按 `tags`、`appliesWhen`、`notFor` 初筛候选。
+2. 只读取候选约定 Markdown 正文。
+3. 最终采用证据明确的约定文件。
+
+这样约定库增长到几十或上百个文件时，不需要逐个读取全文。
+
 ### 四种范围模板
 
-init-agents 根据目标目录和技术栈自动判断四种范围。A/B/C/D 是 skill 内部实现细节，不是用户交互概念。
+init-agents 根据目标目录和项目信号自动判断四种范围。A/B/C/D 是 skill 内部实现细节，不是用户交互概念。
 
 这里仅保留设计概览，详细判断逻辑以 `.well-known/skills/init-agents/references/scope-templates.md` 为准。
 
@@ -104,22 +137,24 @@ init-agents 根据目标目录和技术栈自动判断四种范围。A/B/C/D 是
 
 ```
 Step 1：确定目标目录
-Step 2：自动判断范围（内部 A/B/C/D）
-Step 3：选模板 + 收集上下文
-Step 4：扫描技术栈 → 自动选择适用的约定文件
+Step 2：收集项目信号
+Step 3：判断范围并选模板（内部 A/B/C/D）
+Step 4：基于项目信号自动选择适用的约定文件
 Step 5：填充约定（按分类映射到模板位置）
-Step 6：填充项目事实（AI 扫描提取）
+Step 6：填充项目事实（从项目信号提取）
 Step 7：更新上下文感知加载
 Step 8：输出 + 验证
 ```
 
-三条数据流：
+数据流：
 
 ```
-① 用户输入 → 自动范围判断 → 模板选择
-② 技术栈扫描 → 自动选择适用的约定文件 → 按分类填入模板
-③ 项目扫描 → 提取事实 → 填入模板空位
-④ 子目录 AGENTS.md 生成 → 回写根目录 `## 上下文感知加载`
+① 用户输入 → 目标目录
+② 目标目录 → 项目信号收集
+③ 项目信号 → 范围判断 → 模板选择
+④ 项目信号 → 自动选择适用的约定文件 → 按分类填入模板
+⑤ 项目信号 → 提取项目事实 → 填入模板空位
+⑥ 子目录 AGENTS.md 生成 → 回写根目录 `## 上下文感知加载`
 ```
 
 ### 上下文感知加载
@@ -159,7 +194,7 @@ Step 8：输出 + 验证
 │   │   ├── SKILL.md
 │   │   └── references/
 │   │       ├── scope-templates.md       # 四种范围模板
-│   │       └── convention-matcher.md    # 扫描技术栈 → 自动选择约定文件
+│   │       └── convention-matcher.md    # 收集项目信号 → 自动选择约定文件
 │   ├── update-agents/
 │   │   ├── SKILL.md
 │   │   └── references/
@@ -170,6 +205,7 @@ Step 8：输出 + 验证
 │           └── snippet-writing.md       # 约定写作规范
 └── agents-snippets/
     ├── AGENTS.md                        # 约定库规范
+    ├── index.json                       # 约定选择索引
     ├── structure/
     ├── style/
     └── infrastructure/
@@ -180,20 +216,21 @@ Step 8：输出 + 验证
 ### 阶段 1：Skill + 文件系统（当前）
 
 - 约定库用 Git 仓库中的 `.md` 文件存储
-- Skill 直接读文件系统选择约定文件并填充模板
+- `index.json` 存储选择元数据，供 AI 初筛约定文件
+- Skill 先读文件系统收集项目信号，再判断范围、选择约定文件并填充模板
 - 约定按三个分类组织，平铺文件
 
 ### 阶段 2：结构化索引
 
-- 约定库增长到 30+ 时，引入 JSON 索引
+- 扩展 `index.json` 字段，如依赖关系、冲突关系、适用优先级
 - 支持约定间的依赖关系声明
 
 ### 阶段 3：MCP Server + 管理后台
 
 - 核心逻辑迁移到 MCP Server
 - 暴露 `search_conventions`、`get_convention`、`validate_convention` 等工具
-- 管理后台支持动态新增分类和约定
-- 存储可以迁移到数据库
+- 管理后台读写 `index.json` 和约定 Markdown，提供列表、详情、编辑和校验能力
+- 存储可以迁移到数据库；`index.json` 字段可映射为 conventions 表，Markdown 正文可映射为 content 字段或 Git blob
 
 ## 设计讨论记录
 

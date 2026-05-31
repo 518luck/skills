@@ -4,10 +4,8 @@
             "name": "init-agents",
             "files": [
                 "SKILL.md",
-                "references/project-analyzer.md",
-                "references/root-agents.md",
-                "references/nested-agents.md",
-                "references/snippets-assembler.md"
+                "references/scope-templates.md",
+                "references/convention-matcher.md"
             ]
         },
         {

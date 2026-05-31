@@ -1,132 +1,93 @@
-# Agents Snippets — 片段库规范
+# 约定库规范
 
-本目录维护可复用的 AGENTS.md 规则片段，供 init-agents skill 按需拼装到项目 AGENTS.md 中。
+本目录维护可复用的团队约定（conventions），供 init-agents skill 按分类匹配并原文复制到项目 AGENTS.md 中。
 
-## 片段是什么
+## 约定是什么
 
-片段是一个自包含的 Markdown 块，描述一个特定关注点的 AI 工作规则。片段不是完整的 AGENTS.md，而是拼装的积木。
+约定是一个自包含的 Markdown 文件，描述团队在某个具体关注点上的工作规则。约定不是完整的 AGENTS.md，而是按分类组织的规则积木。使用时原文复制到 AGENTS.md 的对应章节，只做变量替换，不改写措辞。
 
 ## 目录结构
 
 ```text
 agents-snippets/
-├── AGENTS.md                          # 本文件：片段库规范
-├── project-types/                     # 项目类型类（按项目类型组织，最重要的维度）
-│   └── frontend/                      # 前端项目
-│       ├── _base.md                   # 前端通用项目结构规则（语言无关）
-│       └── web-nextjs.md             # Web + Next.js App Router 薄路由层
-├── infrastructure/                    # 基础设施类（Redis、PG、邮件等）
-│   ├── redis/
-│   │   └── _base.md                   # Redis 通用规则
-│   ├── postgresql/
-│   │   └── _base.md                   # PostgreSQL 通用规则
-│   └── email/
-│       └── _base.md                   # 邮件服务通用规则
-└── style/                             # 代码风格类（按语言分文件）
-    ├── typescript.md
-    ├── naming.md
-    └── comment.md
+├── AGENTS.md                  # 本文件：约定库规范
+├── structure/                 # 分类：代码库结构
+│   ├── fsd.md                 # FSD 架构约定
+│   └── nextjs-thin-route.md   # Next.js 薄路由层约定
+├── style/                     # 分类：代码风格
+│   ├── typescript.md          # TypeScript 约定
+│   ├── naming.md              # 命名约定
+│   └── comment.md             # 注释约定
+└── infrastructure/            # 分类：基础设施
+    ├── redis.md               # Redis 约定
+    ├── postgresql.md          # PostgreSQL 约定
+    └── email.md               # 邮件服务约定
 ```
 
-## 三层拼装模型
+## 三个分类
 
-片段库按重要性分为三层，拼装时按以下顺序组装 AGENTS.md：
-
-```text
-第一层：project-types/   → 项目结构规则（代码怎么组织）— 最重要
-第二层：style/            → 代码风格规则（代码怎么写）
-第三层：infrastructure/   → 基础设施规则（服务怎么用）
-```
+| 分类 | 内容 | 对应 AGENTS.md 章节 | 适用的范围 |
+|------|------|-------------------|-----------|
+| `structure/` | 代码库结构、架构模式 | `## 代码库结构` / `## 本目录结构` | A, B(子目录), C |
+| `style/` | 代码风格、命名、注释 | `## 代码风格` / `## 局部代码规则` | A, B, C |
+| `infrastructure/` | 基础设施使用规则 | `## 基础设施规则` / 整个文件(D) | A, C(如有), D |
 
 核心思想：
 
-- **项目类型决定项目结构** — 前端、后端、CLI、移动端的项目组织方式完全不同。
-- **语言只决定代码风格** — 同是前端项目，TypeScript 和 Python 的结构相似，只是写法不同。
-- **基础设施是附加规则** — 用了 Redis 就加 Redis 规则，与项目类型和语言正交。
+- **代码库结构决定项目怎么组织** — FSD 分层、薄路由层等，是项目的骨架。
+- **代码风格决定代码怎么写** — TypeScript 规范、命名、注释，是写法约束。
+- **基础设施决定服务怎么用** — Redis、PostgreSQL、邮件等，是附加规则。
 
-## 目录分类约定
-
-| 一级目录          | 内容                           | 二级组织方式                              | 重要性 |
-| ----------------- | ------------------------------ | ----------------------------------------- | ------ |
-| `project-types/`  | 按项目类型组织的结构规则       | 按项目类型建子目录，子目录内按框架/细分类型分文件 | 最高 |
-| `infrastructure/` | 具体服务或中间件的使用规则     | 按服务名建子目录，子目录内按语言+包分文件 | 辅助 |
-| `style/`          | 代码风格、命名、注释           | 按语言或跨语言关注点分文件                | 次要 |
-
-## 文件命名格式
-
-### `_base.md` 文件
-
-`_base.md` 存放该分类的**通用规则**。拼装时必须包含。
-
-适用场景：
-
-- `project-types/` 下每个项目类型子目录必须有 `_base.md`，描述该类项目的通用结构规则（语言无关）。
-- `infrastructure/` 下每个服务子目录必须有 `_base.md`，描述该服务的语言无关通用规则。
-- `style/` 通常跟语言绑定，不需要 `_base.md`。
-
-### 框架/细分类型文件（project-types/ 专用）
-
-格式：`{细分类型}-{框架}.md`
-
-示例：
-
-- `web-nextjs.md` — Web 前端 + Next.js
-- `web-vite-react.md` — Web 前端 + Vite + React
-- `mobile-rn.md` — 移动端 + React Native
-- `extension-browser.md` — 浏览器扩展
-
-### 语言+包文件（infrastructure/ 专用）
-
-格式：`{语言缩写}-{库名}.md`
-
-| 语言缩写 | 含义                    |
-| -------- | ----------------------- |
-| `ts`     | TypeScript / JavaScript |
-| `go`     | Go                      |
-| `java`   | Java / Kotlin           |
-| `py`     | Python                  |
-| `rs`     | Rust                    |
-
-示例：`ts-ioredis.md`、`go-goredis.md`、`ts-prisma.md`。
-
-### 通用文件（style/ 专用）
-
-当某个关注点不需要按语言拆分时，直接用描述性名称：`naming.md`、`comment.md`。
-
-### 命名规则
-
-所有文件名只使用小写字母、数字和中划线，符合 `^[a-z0-9]+(-[a-z0-9]+)*$`。
-
-## 片段写作规则
+## 约定写作规则
 
 ### 自包含
 
-每个片段必须独立可读，不假设其他片段的存在。如果规则依赖另一个服务的约定，在片段内部写明，而不是假设读者已看过另一个片段。
+每个约定文件必须独立可读，不假设其他约定的存在。如果规则依赖另一个服务的约定，在文件内部写明，而不是假设读者已看过另一个文件。
+
+### 单一范围
+
+每个约定文件必须有明确的适用范围：
+
+- **通用约定**：不依赖特定语言或框架，适用于所有项目（如 `naming.md`、`comment.md`）。
+- **专属约定**：依赖特定语言、框架或服务（如 `typescript.md`、`redis.md`、`nextjs-thin-route.md`）。
+
+如果一份约定中既有通用规则又有专属规则，拆成两个文件。
+
+### 原文复制
+
+约定内容将被原文复制到 AGENTS.md 中，只做变量替换。因此：
+
+- 措辞要面向 AGENTS.md 的读者（开发者 + AI），不要写"本约定说明..."这种元描述。
+- 标题层级约定用 `#`，复制到 AGENTS.md 时由 skill 调整为对应层级。
+- 每个文件的内容应该可以直接作为 AGENTS.md 的一个章节使用。
 
 ### 变量占位符
 
-片段中项目特有的路径、命令、包名使用 `{变量名}` 标注。拼装时由 skill 或人替换为实际值。
+约定中项目特有的路径、命令、包名使用 `{变量名}` 标注。使用时由 skill 替换为从项目中提取的实际值。
 
 变量格式：`{snake_case_name}`
 
 常用变量：
 
-| 变量                   | 含义                | 示例默认值                      |
-| ---------------------- | ------------------- | ------------------------------- |
-| `{src_dir}`            | 源码根目录          | `src`                           |
-| `{pages_dir}`          | 路由目录            | `app`                           |
-| `{components_dir}`     | 组件目录            | `src/components`                |
-| `{features_dir}`       | 业务功能目录        | `src/features`                  |
-| `{shared_dir}`         | 共享目录            | `src/shared`                    |
-| `{infrastructure_dir}` | 基础设施适配层目录  | `src/shared/lib/infrastructure` |
-| `{pkg_manager}`        | 包管理器            | `pnpm`                          |
+| 变量 | 含义 | 示例默认值 |
+|------|------|-----------|
+| `{src_dir}` | 源码根目录 | `src` |
+| `{pages_dir}` | 路由目录 | `app` |
+| `{components_dir}` | 组件目录 | `src/components` |
+| `{features_dir}` | 业务功能目录 | `src/features` |
+| `{shared_dir}` | 共享目录 | `src/shared` |
+| `{infrastructure_dir}` | 基础设施适配层目录 | `src/shared/lib/infrastructure` |
+| `{pkg_manager}` | 包管理器 | `pnpm` |
+| `{schema_dir}` | ORM schema 文件路径 | `prisma/schema` |
+| `{generate_cmd}` | 生成 Client 的命令 | `pnpm run generate` |
+| `{migrate_cmd}` | 执行迁移的命令 | `pnpm run migrate` |
+| `{typecheck_cmd}` | 类型检查命令 | `pnpm run typecheck` |
+| `{lint_cmd}` | Lint 命令 | `pnpm run lint` |
 
-### 片段结构模板
+### 约定文件结构
 
 ```markdown
-# {分类名称}{— 框架/语言 + 包（可选）}
-
-> 继承 `_base.md`（仅框架/语言+包文件需要此行）
+# {约定名称}
 
 ## 具体约定
 
@@ -139,14 +100,16 @@ agents-snippets/
 
 ## 变量
 
-| 变量    | 默认值 | 说明 |
-| ------- | ------ | ---- |
-| `{var}` | 默认   | 说明 |
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `{var}` | 默认 | 说明 |
 
 ## 注意事项
 
 - 容易出错的事实。
 ```
+
+按实际情况增减章节，不要保留空章节。
 
 ### 写什么 vs 不写什么
 
@@ -161,17 +124,23 @@ agents-snippets/
 
 - 通用编程概念
 - 与其他分类的交叉规则（放项目特有 AGENTS.md）
-- 重复 `_base.md` 的内容（子文件只写增量）
 - 空泛建议（"遵循最佳实践"）
 
-## 哪些内容适合拆成片段
+## 文件命名
+
+所有文件名只使用小写字母、数字和中划线，符合 `^[a-z0-9]+(-[a-z0-9]+)*$`。
+
+- `structure/` 下按架构模式或框架命名：`fsd.md`、`nextjs-thin-route.md`、`clean-architecture.md`。
+- `style/` 下按语言或关注点命名：`typescript.md`、`naming.md`、`comment.md`、`go.md`。
+- `infrastructure/` 下按服务名命名：`redis.md`、`postgresql.md`、`email.md`、`oss.md`。
+
+## 哪些内容适合拆成约定
 
 适合：
 
-- 项目类型的通用结构规则（前端、后端、CLI、移动端等）
-- 框架或架构模式的约定（Next.js、FSD、整洁架构等）
-- 基础设施使用规则（Redis、PG、邮件、认证、OSS 等）
-- 通用代码风格（TypeScript 规范、Go 规范、命名规范等）
+- 代码库结构约定（FSD 分层、薄路由层、整洁架构等）
+- 代码风格约定（TypeScript 规范、Go 规范、命名规范等）
+- 基础设施使用约定（Redis、PG、邮件、认证、OSS 等）
 
 不适合：
 
@@ -179,14 +148,11 @@ agents-snippets/
 - 特定项目的目录结构描述（不属于任何通用类型）
 - 与具体部署环境绑定的配置
 
-## 如何新增片段
+## 如何新增约定
 
-1. 确定关注点属于哪个一级分类（project-types / infrastructure / style）。
-2. 确定是否需要建子目录：
-   - `project-types/` 按项目类型建子目录（如 `frontend/`、`backend/`、`cli/`）。
-   - `infrastructure/` 按服务名建子目录。
-   - `style/` 直接按语言或关注点分文件。
-3. 确定是否需要 `_base.md`（有跨语言/跨框架通用规则则需要）。
-4. 确定细分文件的命名。
-5. 按片段结构模板写作。
-6. 在片段中使用的变量必须在"变量"表格中列出。
+1. 确定关注点属于哪个分类（structure / style / infrastructure）。
+2. 确定约定是通用的还是专属的。如果同时包含两种，拆成两个文件。
+3. 按命名规则选择文件名。
+4. 按约定文件结构写作。
+5. 在文件中使用的变量必须在"变量"表格中列出。
+6. 检查内容可以直接作为 AGENTS.md 的一个章节使用。

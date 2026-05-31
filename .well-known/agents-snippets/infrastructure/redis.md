@@ -1,4 +1,4 @@
-# Redis 通用规则
+# Redis 约定
 
 ## Key 命名
 
@@ -34,4 +34,6 @@
 
 ## 变量
 
-无额外变量。适配层路径在语言+包文件中通过 `{infrastructure_dir}` 指定。
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `{infrastructure_dir}` | `src/shared/lib/infrastructure` | 基础设施适配层目录 |

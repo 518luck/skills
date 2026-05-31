@@ -1,4 +1,4 @@
-# Next.js App Router 薄路由层
+# Next.js App Router 薄路由层约定
 
 ## 核心原则
 

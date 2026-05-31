@@ -1,4 +1,4 @@
-# PostgreSQL / ORM 通用规则
+# PostgreSQL 约定
 
 ## 数据库操作流程
 
@@ -29,8 +29,8 @@
 
 ## 变量
 
-| 变量 | 含义 |
-|------|------|
-| `{schema_dir}` | ORM schema 文件路径 |
-| `{generate_cmd}` | 生成 Client 的命令 |
-| `{migrate_cmd}` | 执行迁移的命令 |
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `{schema_dir}` | `prisma/schema` | ORM schema 文件路径 |
+| `{generate_cmd}` | `pnpm run generate` | 生成 Client 的命令 |
+| `{migrate_cmd}` | `pnpm run migrate` | 执行迁移的命令 |

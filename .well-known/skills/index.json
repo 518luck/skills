@@ -17,6 +17,13 @@
             "files": [
                 "SKILL.md"
             ]
+        },
+        {
+            "name": "mermaid-diagram",
+            "files": [
+                "SKILL.md",
+                "references/mermaid-templates.md"
+            ]
         }
     ]
 }

@@ -1,8 +1,14 @@
 {
-  // 自定义工作台配色 —— 暗紫灰色主题 
+  // 自定义工作台配色 —— 暗色淡紫主题
   "workbench.colorCustomizations": {
-    "titleBar.activeBackground": "#2d2b3d",
-    "titleBar.activeForeground": "#e0dce8",
-    "tab.activeBackground": "#2d2b3d55",
+    "activityBar.background": "#1A1428",
+    "activityBar.foreground": "#D1C4E9",
+    "activityBar.inactiveForeground": "#7E57C2",
+    "statusBar.background": "#241632",
+    "statusBar.foreground": "#E1BEE7",
+    "titleBar.activeBackground": "#1A1428",
+    "titleBar.activeForeground": "#D1C4E9",
+    "titleBar.inactiveBackground": "#13101C",
+    "titleBar.inactiveForeground": "#7E57C2"
   }
 }
